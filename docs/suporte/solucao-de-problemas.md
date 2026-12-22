@@ -2,7 +2,7 @@
 
 > **Resumo:** tabela de sintomas, causas prováveis e o que fazer, mais os comandos de diagnóstico mais úteis. Comece pelo sintoma.
 > **Para quem:** qualquer pessoa, quando algo não funciona. **Dificuldade:** iniciante.
-> **Palavras-chave:** erro, problema, não funciona, CreateContainerConfigError, ImagePullBackOff, NOPERM, 403, OutOfSync, certificado, exec format error, t3code, OOMKilled, openbot, seccomp, sanar-proxy, litellm, diagnóstico, logs.
+> **Palavras-chave:** erro, problema, não funciona, CreateContainerConfigError, ImagePullBackOff, NOPERM, 403, OutOfSync, certificado, exec format error, t3code, OOMKilled, diagnóstico, logs.
 
 ## Por sintoma
 | Sintoma | Causa provável | Onde ver mais |
@@ -33,9 +33,6 @@
 | T3 Code `OOMKilled` | Passou do limite de 6Gi (muitos agentes em paralelo) | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o endereço abre, mas a interface não conecta | WebSocket barrado ou NetworkPolicy bloqueando o Traefik | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o app desktop recebe `401` no WebSocket (`could not establish a WebSocket connection`) com o navegador funcionando | O Traefik manda `X-Forwarded-Proto: wss` nos WebSockets; o T3 Code só aceita `https` | [T3 Code](../aplicacoes/t3code.md) (Middleware `forwarded-proto-https`) |
-| OpenBot em `CreateContainerError` com `seccomp` | O perfil não foi instalado no nó (DaemonSet `seccomp-installer`) | [OpenBot](../aplicacoes/openbot.md) |
-| OpenBot sai logo, log fala de *user namespace* / *sandbox* | AppArmor ou kernel bloqueando user namespaces | [OpenBot](../aplicacoes/openbot.md) |
-| OpenBot: provedor recusa a chave (*refused its API key or headers*) com a chave certa | O endpoint não aceita `/chat/completions` (caso do Sanar Router); use o `sanar-proxy` | [OpenBot](../aplicacoes/openbot.md) |
 
 ## Comandos de diagnóstico
 Todos pela VPN. Abra um terminal na VPS com `ssh ubuntu@100.95.76.83` ou prefixe cada comando com `ssh ubuntu@100.95.76.83`.

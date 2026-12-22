@@ -22,7 +22,6 @@ O acesso é só pela **VPN Tailscale**. Nada é publicado na internet aberta: se
  │    └─ t3.eduardofontana.dev       → T3 Code (agentes de código)             │
  │                                                                             │
  │  Serviços compartilhados: Postgres · Redis · SeaweedFS (S3)                 │
- │  OpenBot (agentes de IA; sem endereço, só conexões de saída)                │
  │  Monitoramento: Alloy → Prometheus (métricas) · Loki (logs) · Tempo (traces)│
  └─────────────────────────────────────────────────────────────────────────────┘
 ```
