@@ -1,0 +1,48 @@
+# Isola o T3 Code: os agentes rodam com acesso total dentro do contêiner.
+#   - Entrada: só o Traefik (namespace "traefik"), na porta do T3 Code.
+#   - Saída: DNS e a internet (APIs dos agentes, GitHub, npm). Bloqueia as redes privadas: os pods e Services do
+#     cluster (Postgres, Redis, S3, API, Grafana, ArgoCD), a VCN da Oracle (10.0.0.0/16), a VPN (100.64.0.0/10) e
+#     o metadata da instância (169.254.169.254).
+# Limite: o IP público da VPS continua alcançável; hoje os serviços estão atrás da VPN, mas uma porta aberta na
+# internet no Terraform também ficaria visível para os agentes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: t3code
+spec:
+  podSelector:
+    matchLabels:
+      app: t3code
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 3773
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16

@@ -1,0 +1,27 @@
+# T3 Code (agentes de código pelo navegador, rodando na VPS) em gitops/manifests/t3code. Substitui o OpenBot.
+# Ondas do sync: namespace (-3); depois o volume, o Deployment, o Service, o Ingress e a NetworkPolicy (0).
+#
+# Automática. Pré-requisitos ANTES do git push (sem o Secret o pod fica em ImagePullBackOff):
+#   - Secret "ghcr-pull" na namespace "t3code": templates/api/create-pull-secret.sh t3code ghcr-pull
+#   - registro A "t3" -> 100.95.76.83 na Cloudflare, com o proxy desligado (certificado e acesso)
+# Depois do primeiro Sync, faça o login dos agentes e o pareamento: docs/aplicacoes/t3code.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: t3code
+  namespace: argocd
+  labels:
+    group: workloads
+spec:
+  project: workloads
+  source:
+    repoURL: https://github.com/e-fontana/vps-iac.git
+    targetRevision: main
+    path: gitops/manifests/t3code
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: t3code
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
