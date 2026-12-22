@@ -46,6 +46,8 @@ Uma Application manual aparece como `OutOfSync` até você clicar em *Sync*. Iss
 ## Armadilhas conhecidas
 - O ArgoCD remove o valor padrão `directory.recurse: false`; por isso as Applications de grupo não o declaram (declarar causaria `OutOfSync` permanente).
 - Segredos **nunca** vão para o repositório: são criados por scripts em `templates/`, direto no cluster.
+- **O `selfHeal` não desfaz campos extras.** Ele reverte o que o manifest define e que alguém mudou, mas não vê o que o manifest não menciona: uma variável de ambiente acrescentada com `kubectl set env` ou uma anotação posta à mão continuam depois do Sync, e o ArgoCD segue `Synced`. Para desfazer, remova à mão (`kubectl set env deploy/x VAR-`). Para pausar o ArgoCD numa só Application durante um teste, use a anotação `argocd.argoproj.io/skip-reconcile=true` na Application e retire-a depois (`kubectl annotate application x argocd.argoproj.io/skip-reconcile-`).
+- **Mudar o valor de uma variável de ambiente de um programa pode derrubá-lo.** Valores inválidos (por exemplo `T3CODE_LOG_LEVEL=debug` em vez de `Debug`) fazem o pod entrar em `CrashLoopBackOff` com o erro de configuração no log.
 
 ## Como saber que deu certo
 ```bash

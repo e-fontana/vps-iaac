@@ -44,11 +44,12 @@ Fontes: [README](https://github.com/pingdotgg/t3code/blob/main/README.md), [remo
 - **Telemetria:** desligável com `T3CODE_TELEMETRY_ENABLED=false` e `DO_NOT_TRACK=1` (vamos desligar).
 - **Navegador do servidor:** baixa ~120 MB de Chromium no primeiro uso, não roda como root e o sandbox do Chrome pode falhar em contêiner; a doc oferece `T3CODE_SERVER_BROWSER_SANDBOX=0`.
 
-## Ainda não verificado
-- Se o navegador embutido funciona no contêiner (bibliotecas do Chromium, sandbox) e quanta memória ele soma.
-- Se o app hospedado `app.t3.codes` conecta de fato ao nosso domínio atrás da VPN (ele roda no navegador do usuário, então deve alcançar o IP da VPN, mas não foi testado).
-- Se o WebSocket passa sem ajuste pelo Traefik.
-- O consumo real com agentes rodando.
+## Atualização (2026-12-22, depois de rodar no cluster)
+- Verificado: build `arm64`, pod, certificado, acesso pela VPN, NetworkPolicy, persistência de sessões e logins no volume, T3 Connect (desktop e celular), navegador direto pelo domínio, ~566 MiB ocioso.
+- O app desktop pela rota direta do domínio **falhava** com `401` no `/ws` (`url_mismatch`): o Traefik envia `X-Forwarded-Proto: wss` em WebSockets e o T3 Code só aceita `https`. Correção preparada: Middleware `forwarded-proto-https` + provedor `kubernetesCRD` ligado no Traefik (testada só localmente).
+- Decisão posterior do usuário: usar também o T3 Connect para o app desktop e o celular.
+- Acrescentados à imagem a pedido do usuário: OpenCode e Command Code.
+- Ainda não verificado: o Middleware no cluster, o build `arm64` da imagem `0.1.17-2`, o navegador embutido, o consumo com agentes rodando.
 
 ## Como saber que deu certo
 - `https://t3.eduardofontana.dev` abre pela VPN e não responde fora dela.

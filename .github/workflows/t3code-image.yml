@@ -23,7 +23,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/e-fontana/t3code
-  TAG: 0.1.17-1
+  TAG: 0.1.17-2
 
 jobs:
   build:
