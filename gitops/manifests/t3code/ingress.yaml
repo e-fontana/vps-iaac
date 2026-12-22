@@ -1,13 +1,14 @@
 # https://t3.eduardofontana.dev, só pela VPN (a 443 não está exposta ao público).
 # DNS: registro A "t3" -> 100.95.76.83 na Cloudflare, com o proxy desligado (docs/aplicacoes/expor-com-dominio.md).
-# Certificado emitido pelo cert-manager (Secret t3code-tls). O T3 Code usa WebSocket; o Traefik o repassa sem ajuste
-# (a confirmar no cluster: docs/aplicacoes/t3code.md).
+# Certificado emitido pelo cert-manager (Secret t3code-tls). O T3 Code usa WebSocket e precisa receber
+# X-Forwarded-Proto: https também nele: o Middleware forwarded-proto-https (middleware.yaml) corrige o "wss" do Traefik.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: t3code
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
+    traefik.ingress.kubernetes.io/router.middlewares: t3code-forwarded-proto-https@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

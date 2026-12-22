@@ -32,6 +32,7 @@
 | T3 Code em `ImagePullBackOff` | Falta o `ghcr-pull` na namespace `t3code`, ou o pacote do GHCR é privado e o token expirou | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code `OOMKilled` | Passou do limite de 6Gi (muitos agentes em paralelo) | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o endereço abre, mas a interface não conecta | WebSocket barrado ou NetworkPolicy bloqueando o Traefik | [T3 Code](../aplicacoes/t3code.md) |
+| T3 Code: o app desktop recebe `401` no WebSocket (`could not establish a WebSocket connection`) com o navegador funcionando | O Traefik manda `X-Forwarded-Proto: wss` nos WebSockets; o T3 Code só aceita `https` | [T3 Code](../aplicacoes/t3code.md) (Middleware `forwarded-proto-https`) |
 | OpenBot em `CreateContainerError` com `seccomp` | O perfil não foi instalado no nó (DaemonSet `seccomp-installer`) | [OpenBot](../aplicacoes/openbot.md) |
 | OpenBot sai logo, log fala de *user namespace* / *sandbox* | AppArmor ou kernel bloqueando user namespaces | [OpenBot](../aplicacoes/openbot.md) |
 | OpenBot: provedor recusa a chave (*refused its API key or headers*) com a chave certa | O endpoint não aceita `/chat/completions` (caso do Sanar Router); use o `sanar-proxy` | [OpenBot](../aplicacoes/openbot.md) |

@@ -32,7 +32,7 @@ spec:
             nodePort: 443
         providers:
           kubernetesCRD:
-            enabled: false
+            enabled: true # só para Middleware (hoje: t3code, gitops/manifests/t3code/middleware.yaml); os CRDs já existem
           kubernetesIngress:
             # Sem LoadBalancer, o status dos Ingress ficaria vazio e o ArgoCD os marcaria
             # como "Progressing". Publica o IP da VPS na tailnet no lugar.

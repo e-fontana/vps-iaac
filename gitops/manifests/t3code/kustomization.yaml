@@ -5,4 +5,5 @@ resources:
 - namespace.yaml
 - t3code.yaml
 - ingress.yaml
+- middleware.yaml
 - networkpolicy.yaml

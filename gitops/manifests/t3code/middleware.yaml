@@ -1,0 +1,13 @@
+# Força X-Forwarded-Proto: https nas requisições do T3 Code.
+# Por quê: em requisições de WebSocket o Traefik envia "X-Forwarded-Proto: wss". O servidor do T3 Code (0.1.17) só
+# reconhece o valor exato "https"; com "wss" ele remonta a URL como http://..., não bate com a URL que o app desktop
+# assinou (DPoP, https://t3.eduardofontana.dev/ws) e recusa o /ws com 401 (url_mismatch).
+# Usado pela anotação router.middlewares de ingress.yaml. Veja docs/aplicacoes/t3code.md.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: forwarded-proto-https
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: "https"
