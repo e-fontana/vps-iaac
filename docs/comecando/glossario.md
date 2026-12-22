@@ -46,15 +46,11 @@
 | **Alloy** | O coletor que recebe os dados da aplicação e os entrega ao Prometheus, Loki e Tempo. |
 | **DNS (registro A)** | A tabela que diz que `api.eduardofontana.dev` fica em tal IP. É configurada na Cloudflare. |
 | **ACL (Redis)** | Lista de permissões de um usuário do Redis (quais chaves e comandos pode usar). |
-| **seccomp** | Lista das chamadas ao kernel que um contêiner pode fazer; o resto é bloqueado. O OpenBot usa um perfil próprio. |
-| **User namespace** | Recurso do Linux que dá a um processo um "root de mentira", isolado. O sandbox do Chromium/Electron depende dele. |
-| **DaemonSet** | A instrução "rode um pod deste em cada nó". Aqui instala o perfil seccomp do OpenBot no nó. |
+| **seccomp** | Lista das chamadas ao kernel que um contêiner pode fazer; o resto é bloqueado. O T3 Code usa o perfil padrão do k3s (`RuntimeDefault`). |
 | **Pareamento (T3 Code)** | O passo que liga um navegador ou app ao servidor do T3 Code, com um link de uso único (`t3 pair`). O link vale como senha. |
 | **Middleware (Traefik)** | Uma regra que o Traefik aplica à requisição antes de entregá-la à aplicação (por exemplo, acertar um cabeçalho). Aqui, o `forwarded-proto-https` do T3 Code. Precisa do provedor `kubernetesCRD` ligado no Traefik. |
 | **WebSocket** | Conexão que fica aberta entre o navegador e o servidor, usada pela interface do T3 Code para mostrar o trabalho dos agentes em tempo real. |
 | **NetworkPolicy** | Regra de firewall entre pods: diz com quem um pod pode falar. |
-| **LiteLLM** | Um proxy que fala o formato da OpenAI e repassa para outros provedores de IA, convertendo as chamadas. Aqui, liga o OpenBot ao Sanar Router. |
-| **Responses API / Chat Completions** | Os dois formatos de chamada da API da OpenAI (`/v1/responses` e `/v1/chat/completions`). Alguns servidores só aceitam um deles. |
 
 ## Veja também
 - [Visão geral](visao-geral.md) · [Índice](../README.md)

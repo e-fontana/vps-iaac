@@ -30,7 +30,6 @@
 | Alterar a estrutura do banco | [Migrações do banco](aplicacoes/migracoes-do-banco.md) |
 | Dar um endereço (domínio) a uma aplicação | [Expor com domínio](aplicacoes/expor-com-dominio.md) |
 | Instalar, usar ou atualizar o T3 Code (agentes de código pelo navegador) | [T3 Code](aplicacoes/t3code.md) |
-| Instalar, usar ou atualizar o OpenBot (agentes de IA) | [OpenBot](aplicacoes/openbot.md) |
 | Diagnosticar um erro | [Solução de problemas](suporte/solucao-de-problemas.md) |
 
 ## Organização das pastas
@@ -43,7 +42,7 @@ docs/
 ├── gitops/                        como o ArgoCD organiza o cluster
 ├── servicos/                      Postgres, Redis e armazenamento S3
 ├── observabilidade/               logs, traces, métricas e o dashboard
-├── aplicacoes/                    publicar aplicações: checklist, CI/CD, tokens, migrações, T3 Code, OpenBot
+├── aplicacoes/                    publicar aplicações: checklist, CI/CD, tokens, migrações, T3 Code
 └── suporte/                       solução de problemas e guia para assistentes de IA
 ```
 
