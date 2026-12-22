@@ -11,7 +11,8 @@ FROM node:22.24.0-bookworm-slim
 ARG T3_VERSION=0.1.17
 ARG CLAUDE_CODE_VERSION=2.1.354
 ARG CODEX_VERSION=0.179.0
-ARG OPENCODE_VERSION=1.19.6
+# A série 2 do OpenCode sai no pacote @opencode/cli (o antigo "opencode-ai" parou na 1.19.6).
+ARG OPENCODE_VERSION=2.6.6
 ARG COMMAND_CODE_VERSION=1.100.1
 
 # Ferramentas que os agentes usam o tempo todo. `gh` vem do repositório oficial do GitHub CLI.
@@ -26,11 +27,16 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g "t3@${T3_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
-    "opencode-ai@${OPENCODE_VERSION}" "command-code@${COMMAND_CODE_VERSION}" \
+    "@opencode/cli@${OPENCODE_VERSION}" "command-code@${COMMAND_CODE_VERSION}" \
  && npm cache clean --force
 
 # Tudo que muda vive no volume montado em /data (HOME dos agentes, estado do T3 Code e projetos).
-ENV HOME=/data/home \
+# NPM_CONFIG_PREFIX/PATH: os pacotes globais da imagem ficam em /usr/local (do root, imutável). Quem atualizar um CLI
+# pelo T3 Code ou por `npm install -g` instala a versão nova em /data/npm-global (volume) e ela passa na frente no PATH.
+# Para voltar às versões da imagem: apague /data/npm-global. Veja docs/aplicacoes/t3code.md.
+ENV NPM_CONFIG_PREFIX=/data/npm-global \
+    PATH=/data/npm-global/bin:$PATH \
+    HOME=/data/home \
     T3CODE_HOME=/data/t3 \
     T3CODE_HOST=0.0.0.0 \
     T3CODE_PORT=3773 \
