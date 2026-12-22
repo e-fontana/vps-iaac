@@ -1,0 +1,47 @@
+# Constrói a imagem do T3 Code (images/t3code/Dockerfile) para linux/arm64 e publica no GHCR.
+# Roda quando o Dockerfile (ou este arquivo) muda na main, ou à mão (Actions > t3code-image > Run workflow).
+# O pacote nasce PRIVADO: o cluster baixa com o Secret "ghcr-pull" (templates/api/create-pull-secret.sh).
+# Ao mudar versões no Dockerfile, mude também a tag abaixo (<versão do t3>-<revisão>) e o manifest
+# gitops/manifests/t3code/t3code.yaml. Documentação: docs/aplicacoes/t3code.md
+name: t3code-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/t3code/**
+      - .github/workflows/t3code-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: t3code-image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/e-fontana/t3code
+  TAG: 0.1.17-1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: images/t3code
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          cache-from: type=gha,scope=t3code
+          cache-to: type=gha,scope=t3code,mode=max
