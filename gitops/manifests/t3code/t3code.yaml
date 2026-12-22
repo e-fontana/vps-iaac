@@ -65,7 +65,7 @@ spec:
       containers:
         - name: t3code
           # Versão fixa: <versão do t3>-<revisão do Dockerfile>. Para atualizar, veja docs/aplicacoes/t3code.md.
-          image: ghcr.io/e-fontana/t3code:0.1.17-3
+          image: ghcr.io/e-fontana/t3code:0.1.17-4
           ports:
             - name: http
               containerPort: 3773

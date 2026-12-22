@@ -26,14 +26,23 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends gh \
  && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g "t3@${T3_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+# Os CLIs são instalados num prefixo próprio (/opt/npm-seed), e não em /usr/local: o entrypoint copia essa árvore inteira
+# (inclusive o node_modules/.package-lock.json, que o npm usa para reconhecê-la) para o volume na primeira subida.
+RUN npm install -g --prefix /opt/npm-seed "t3@${T3_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
     "@opencode/cli@${OPENCODE_VERSION}" "command-code@${COMMAND_CODE_VERSION}" \
  && npm cache clean --force
+
+# Ponto de entrada: copia os CLIs para o volume (veja entrypoint.sh) e só então inicia o servidor. O seed-id muda quando
+# uma versão fixada acima muda; é o que faz uma imagem nova refazer a cópia.
+COPY entrypoint.sh /usr/local/bin/t3code-entrypoint
+RUN chmod 755 /usr/local/bin/t3code-entrypoint \
+ && echo "t3=${T3_VERSION} claude=${CLAUDE_CODE_VERSION} codex=${CODEX_VERSION} opencode=${OPENCODE_VERSION} commandcode=${COMMAND_CODE_VERSION}" > /usr/local/share/t3code-seed-id
 
 # Tudo que muda vive no volume montado em /data (HOME dos agentes, estado do T3 Code e projetos).
 # NPM_CONFIG_PREFIX/PATH: os pacotes globais da imagem ficam em /usr/local (do root, imutável). Quem atualizar um CLI
 # pelo T3 Code ou por `npm install -g` instala a versão nova em /data/npm-global (volume) e ela passa na frente no PATH.
-# Para voltar às versões da imagem: apague /data/npm-global. Veja docs/aplicacoes/t3code.md.
+# O entrypoint copia os CLIs da imagem para lá na primeira subida (e quando uma imagem nova muda as versões).
+# Para voltar às versões da imagem: apague /data/npm-global/.image-seed e reinicie o pod. Veja docs/aplicacoes/t3code.md.
 ENV NPM_CONFIG_PREFIX=/data/npm-global \
     PATH=/data/npm-global/bin:$PATH \
     HOME=/data/home \
@@ -46,4 +55,5 @@ ENV NPM_CONFIG_PREFIX=/data/npm-global \
 WORKDIR /data/projects
 USER 1000:1000
 EXPOSE 3773
+ENTRYPOINT ["/usr/local/bin/t3code-entrypoint"]
 CMD ["t3", "serve", "--host", "0.0.0.0", "--port", "3773", "--base-dir", "/data/t3"]
