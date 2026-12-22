@@ -49,6 +49,8 @@
 | **seccomp** | Lista das chamadas ao kernel que um contêiner pode fazer; o resto é bloqueado. O OpenBot usa um perfil próprio. |
 | **User namespace** | Recurso do Linux que dá a um processo um "root de mentira", isolado. O sandbox do Chromium/Electron depende dele. |
 | **DaemonSet** | A instrução "rode um pod deste em cada nó". Aqui instala o perfil seccomp do OpenBot no nó. |
+| **Pareamento (T3 Code)** | O passo que liga um navegador ou app ao servidor do T3 Code, com um link de uso único (`t3 pair`). O link vale como senha. |
+| **WebSocket** | Conexão que fica aberta entre o navegador e o servidor, usada pela interface do T3 Code para mostrar o trabalho dos agentes em tempo real. |
 | **NetworkPolicy** | Regra de firewall entre pods: diz com quem um pod pode falar. |
 | **LiteLLM** | Um proxy que fala o formato da OpenAI e repassa para outros provedores de IA, convertendo as chamadas. Aqui, liga o OpenBot ao Sanar Router. |
 | **Responses API / Chat Completions** | Os dois formatos de chamada da API da OpenAI (`/v1/responses` e `/v1/chat/completions`). Alguns servidores só aceitam um deles. |

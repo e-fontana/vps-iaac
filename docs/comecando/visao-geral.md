@@ -18,7 +18,8 @@ O acesso é só pela **VPN Tailscale**. Nada é publicado na internet aberta: se
  │  Traefik (porta de entrada, cuida do HTTPS)                                 │
  │    ├─ argocd.eduardofontana.dev   → ArgoCD (painel do GitOps)               │
  │    ├─ grafana.eduardofontana.dev  → Grafana (gráficos e logs)               │
- │    └─ api.eduardofontana.dev      → sua API                                 │
+ │    ├─ api.eduardofontana.dev      → sua API                                 │
+ │    └─ t3.eduardofontana.dev       → T3 Code (agentes de código)             │
  │                                                                             │
  │  Serviços compartilhados: Postgres · Redis · SeaweedFS (S3)                 │
  │  OpenBot (agentes de IA; sem endereço, só conexões de saída)                │
@@ -33,6 +34,7 @@ O acesso é só pela **VPN Tailscale**. Nada é publicado na internet aberta: se
 | Painel do ArgoCD | `https://argocd.eduardofontana.dev` |
 | Painel do Grafana | `https://grafana.eduardofontana.dev` |
 | API | `https://api.eduardofontana.dev` |
+| T3 Code (agentes de código) | `https://t3.eduardofontana.dev` |
 | IP da VPS dentro da VPN (Tailscale) | `100.95.76.83` |
 | Entrar na VPS por SSH | `ssh ubuntu@100.95.76.83` (ou `ssh ubuntu@argocd`) |
 | Repositório do GitOps | `github.com/e-fontana/vps-iac` (público) |

@@ -2,7 +2,7 @@
 
 > **Resumo:** tabela de sintomas, causas prováveis e o que fazer, mais os comandos de diagnóstico mais úteis. Comece pelo sintoma.
 > **Para quem:** qualquer pessoa, quando algo não funciona. **Dificuldade:** iniciante.
-> **Palavras-chave:** erro, problema, não funciona, CreateContainerConfigError, ImagePullBackOff, NOPERM, 403, OutOfSync, certificado, exec format error, openbot, seccomp, sanar-proxy, litellm, diagnóstico, logs.
+> **Palavras-chave:** erro, problema, não funciona, CreateContainerConfigError, ImagePullBackOff, NOPERM, 403, OutOfSync, certificado, exec format error, t3code, OOMKilled, openbot, seccomp, sanar-proxy, litellm, diagnóstico, logs.
 
 ## Por sintoma
 | Sintoma | Causa provável | Onde ver mais |
@@ -29,6 +29,9 @@
 | `/v1/health/ready` responde 503 | Dependência fora do ar (banco, Redis ou storage); veja o corpo da resposta | [Publicar a API](../aplicacoes/publicar-a-api.md) |
 | Dashboard do Grafana sem dados | A API não está exportando OTLP, ou não houve tráfego | [Logs, traces e métricas](../observabilidade/logs-traces-e-metricas.md) |
 | Gravações no S3 travam, "Not enough data nodes" | Disco da VPS acima de 95% (limite `minFreeSpace`) | [S3](../servicos/armazenamento-s3.md) |
+| T3 Code em `ImagePullBackOff` | Falta o `ghcr-pull` na namespace `t3code`, ou o pacote do GHCR é privado e o token expirou | [T3 Code](../aplicacoes/t3code.md) |
+| T3 Code `OOMKilled` | Passou do limite de 6Gi (muitos agentes em paralelo) | [T3 Code](../aplicacoes/t3code.md) |
+| T3 Code: o endereço abre, mas a interface não conecta | WebSocket barrado ou NetworkPolicy bloqueando o Traefik | [T3 Code](../aplicacoes/t3code.md) |
 | OpenBot em `CreateContainerError` com `seccomp` | O perfil não foi instalado no nó (DaemonSet `seccomp-installer`) | [OpenBot](../aplicacoes/openbot.md) |
 | OpenBot sai logo, log fala de *user namespace* / *sandbox* | AppArmor ou kernel bloqueando user namespaces | [OpenBot](../aplicacoes/openbot.md) |
 | OpenBot: provedor recusa a chave (*refused its API key or headers*) com a chave certa | O endpoint não aceita `/chat/completions` (caso do Sanar Router); use o `sanar-proxy` | [OpenBot](../aplicacoes/openbot.md) |

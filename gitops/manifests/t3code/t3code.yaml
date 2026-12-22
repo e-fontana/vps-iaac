@@ -1,0 +1,125 @@
+# T3 Code (https://github.com/pingdotgg/t3code, licença MIT): interface web para dirigir agentes de código
+# (Claude Code, Codex) que rodam AQUI, na VPS, mesmo com os seus computadores desligados.
+# Imagem própria (images/t3code/Dockerfile, publicada por .github/workflows/t3code-image.yml), linux/arm64.
+#
+#   - 1 réplica e estratégia Recreate: o volume /data só pode estar em um contêiner por vez.
+#   - /data guarda tudo: HOME dos agentes (logins do Claude Code e do Codex), estado do T3 Code (T3CODE_HOME)
+#     e os projetos. Volume local-path (disco da VPS), SEM backup automático.
+#   - Na PRIMEIRA subida o `t3` baixa o seu executável do GitHub Releases (confere o SHA-256) para o volume:
+#     o startupProbe espera por isso. Precisa de saída para github.com (a NetworkPolicy deixa).
+#   - /dev/shm de 1 GiB em memória: o navegador embutido (Chromium) precisa. Conta no limite de memória.
+#   - Sem seccomp customizado: o sandbox do Chromium está desligado (T3CODE_SERVER_BROWSER_SANDBOX=0 na imagem).
+#
+# Pré-requisitos (fora do Git, ANTES do push): Secret "ghcr-pull" na namespace "t3code"
+# (templates/api/create-pull-secret.sh t3code ghcr-pull) e o registro DNS t3.eduardofontana.dev (ingress.yaml).
+# Depois do primeiro Sync: login dos agentes e pareamento, veja docs/aplicacoes/t3code.md.
+#
+# Segurança: os agentes rodam com acesso total dentro do contêiner, sem pedir confirmação. Por isso o pod não
+# recebe o token da ServiceAccount nem as variáveis de Services, e a NetworkPolicy (networkpolicy.yaml) impede
+# alcançar o cluster, a VCN, a VPN e o metadata da Oracle. Todos os agentes compartilham o mesmo usuário (UID 1000).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: t3code-data
+  labels:
+    app: t3code
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # local-path não aplica o tamanho (usa o disco da VPS); o valor documenta quanto se espera usar.
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: t3code
+  labels:
+    app: t3code
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: t3code
+  template:
+    metadata:
+      labels:
+        app: t3code
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      # Imagem privada no GHCR: Secret criado por templates/api/create-pull-secret.sh (fora do Git).
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: t3code
+          # Versão fixa: <versão do t3>-<revisão do Dockerfile>. Para atualizar, veja docs/aplicacoes/t3code.md.
+          image: ghcr.io/e-fontana/t3code:0.1.17-1
+          ports:
+            - name: http
+              containerPort: 3773
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # A primeira subida baixa o executável do T3 Code (~100 MB): até 5 min antes de reiniciar o pod.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              # Vários agentes em paralelo cabem aqui; a VPS tem 12 GB. /dev/shm conta neste limite.
+              # Estourou: o kernel mata só este pod (OOMKilled), o resto do cluster segue de pé.
+              memory: 6Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: t3code-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3code
+  labels:
+    app: t3code
+spec:
+  selector:
+    app: t3code
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

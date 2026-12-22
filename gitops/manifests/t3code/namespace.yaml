@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: t3code
+  annotations:
+    # Antes do volume, do Deployment e da NetworkPolicy (onda 0).
+    argocd.argoproj.io/sync-wave: "-3"
