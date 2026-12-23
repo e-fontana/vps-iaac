@@ -3,12 +3,12 @@
 #   navegador / server do Panorama -> Cloudflare (HTTPS) -> cloudflared (este pod) -> Service langfuse-web
 #
 # Nenhuma porta é aberta na Oracle: o cloudflared é que se conecta à Cloudflare, de dentro para fora.
-# Endereço único, com e sem VPN: https://langfuse.panorama.eduardofontana.dev
+# Endereço único, com e sem VPN: https://langfuse.eduardofontana.dev
 #   /api/public   sem login da Cloudflare: o Langfuse exige a chave do projeto (o server e os SDKs usam)
 #   todo o resto  exige antes o login do Cloudflare Access (e-mails autorizados) e depois a conta do Langfuse
 #
-# As rotas do túnel, o Access e o Secret langfuse-tunnel (chave token) são criados por
-# templates/langfuse/create-external-access.sh, ANTES do Sync. O DNS só muda na virada (switch-dns.sh). Passo a passo: docs/aplicacoes/langfuse.md.
+# As rotas do túnel, o Access, o registro DNS e o Secret langfuse-tunnel (chave token) são criados por
+# templates/langfuse/create-external-access.sh, ANTES do Sync. Passo a passo: docs/aplicacoes/langfuse.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
