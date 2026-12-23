@@ -1,0 +1,166 @@
+# Langfuse: web (interface e API, porta 3000) e worker (processa as filas, porta 3030).
+#
+# replicas: 0 ATÉ OS DADOS SEREM RESTAURADOS. Ao subir, a web roda as migrações e cria tabelas vazias, e o restore
+# falharia por cima delas. Depois de templates/langfuse/migrate-data.sh, mude as DUAS para 1 (docs/aplicacoes/langfuse.md).
+#
+# Versão fixa e igual nas duas imagens. 4.104.0 é a que rodava no Railway: não suba uma versão mais antiga que a do banco.
+# Objetos (eventos, mídia, exportações) continuam no bucket "langfuse-storage" do Railway: credenciais no Secret langfuse-app.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: langfuse-env
+data:
+  NEXTAUTH_URL: https://langfuse.eduardofontana.dev
+  LANGFUSE_MCP_ALLOWED_HOSTS: langfuse.eduardofontana.dev
+  AUTH_DISABLE_SIGNUP: "true"
+  TELEMETRY_ENABLED: "false"
+  # O Kubernetes põe o nome do pod em HOSTNAME e o Next.js escutaria só nele.
+  HOSTNAME: 0.0.0.0
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse-web
+  labels:
+    app: langfuse-web
+spec:
+  selector:
+    app: langfuse-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langfuse-web
+  labels:
+    app: langfuse-web
+spec:
+  replicas: 0 # mude para 1 depois do restore (veja o topo do arquivo)
+  strategy:
+    type: Recreate # a VPS não tem folga para duas cópias, e só uma pode migrar o banco por vez
+  selector:
+    matchLabels:
+      app: langfuse-web
+  template:
+    metadata:
+      labels:
+        app: langfuse-web
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: web
+          image: langfuse/langfuse:4.104.0
+          envFrom:
+            - configMapRef:
+                name: langfuse-env
+            - secretRef:
+                name: langfuse-app # NEXTAUTH_SECRET, SALT, ENCRYPTION_KEY, LANGFUSE_S3_*
+            - secretRef:
+                name: langfuse-db # DATABASE_URL
+            - secretRef:
+                name: langfuse-clickhouse
+            - secretRef:
+                name: langfuse-redis
+          env:
+            - name: PORT
+              value: "3000"
+          ports:
+            - name: http
+              containerPort: 3000
+          # As migrações do Postgres e do ClickHouse rodam antes de a porta abrir: até 10 min.
+          startupProbe:
+            httpGet:
+              path: /api/public/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /api/public/ready
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/public/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langfuse-worker
+  labels:
+    app: langfuse-worker
+spec:
+  replicas: 0 # mude para 1 junto com a web
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: langfuse-worker
+  template:
+    metadata:
+      labels:
+        app: langfuse-worker
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: worker
+          image: langfuse/langfuse-worker:4.104.0
+          envFrom: # os mesmos da web
+            - configMapRef:
+                name: langfuse-env
+            - secretRef:
+                name: langfuse-app
+            - secretRef:
+                name: langfuse-db
+            - secretRef:
+                name: langfuse-clickhouse
+            - secretRef:
+                name: langfuse-redis
+          env:
+            - name: PORT
+              value: "3030"
+          ports:
+            - name: http
+              containerPort: 3030
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi

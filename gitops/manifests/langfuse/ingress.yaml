@@ -1,0 +1,72 @@
+# Acesso externo ao Langfuse: Cloudflare Tunnel. É o ÚNICO serviço da VPS aberto na internet.
+#
+#   navegador / server do Panorama -> Cloudflare (HTTPS) -> cloudflared (este pod) -> Service langfuse-web
+#
+# Nenhuma porta é aberta na Oracle: o cloudflared é que se conecta à Cloudflare, de dentro para fora.
+# Endereço único, com e sem VPN: https://langfuse.eduardofontana.dev
+#   /api/public   sem login da Cloudflare: o Langfuse exige a chave do projeto (o server e os SDKs usam)
+#   todo o resto  exige antes o login do Cloudflare Access (e-mails autorizados) e depois a conta do Langfuse
+#
+# As rotas do túnel, o Access, o registro DNS e o Secret langfuse-tunnel (chave token) são criados por
+# templates/langfuse/create-external-access.sh, ANTES do Sync. Passo a passo: docs/aplicacoes/langfuse.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langfuse-tunnel
+  labels:
+    app: langfuse-tunnel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: langfuse-tunnel
+  template:
+    metadata:
+      labels:
+        app: langfuse-tunnel
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.2
+          args: ["tunnel", "--no-autoupdate", "--loglevel", "info", "--metrics", "0.0.0.0:2000", "run"]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: langfuse-tunnel
+                  key: token
+          ports:
+            - name: metrics
+              containerPort: 2000
+          # /ready só responde 200 com conexão ativa com a Cloudflare
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 192Mi
