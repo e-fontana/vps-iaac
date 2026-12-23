@@ -10,8 +10,8 @@ kind: ConfigMap
 metadata:
   name: langfuse-env
 data:
-  NEXTAUTH_URL: https://langfuse.eduardofontana.dev
-  LANGFUSE_MCP_ALLOWED_HOSTS: langfuse.eduardofontana.dev
+  NEXTAUTH_URL: https://langfuse.panorama.eduardofontana.dev
+  LANGFUSE_MCP_ALLOWED_HOSTS: langfuse.panorama.eduardofontana.dev
   AUTH_DISABLE_SIGNUP: "true"
   TELEMETRY_ENABLED: "false"
   # O Kubernetes põe o nome do pod em HOSTNAME e o Next.js escutaria só nele.

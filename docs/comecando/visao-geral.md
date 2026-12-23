@@ -34,7 +34,7 @@ O acesso é só pela **VPN Tailscale**. Sem estar conectado à VPN, os endereço
 | Painel do Grafana | `https://grafana.eduardofontana.dev` |
 | API | `https://api.eduardofontana.dev` |
 | T3 Code (agentes de código) | `https://t3.eduardofontana.dev` |
-| Langfuse (traces e prompts da IA) | `https://langfuse.eduardofontana.dev` |
+| Langfuse (traces e prompts da IA) | `https://langfuse.panorama.eduardofontana.dev` |
 | IP da VPS dentro da VPN (Tailscale) | `100.95.76.83` |
 | Entrar na VPS por SSH | `ssh ubuntu@100.95.76.83` (ou `ssh ubuntu@argocd`) |
 | Repositório do GitOps | `github.com/e-fontana/vps-iac` (público) |
