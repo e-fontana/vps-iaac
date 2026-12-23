@@ -26,7 +26,7 @@
 ### Segurança
 Os agentes rodam com **acesso total dentro do contêiner, sem pedir confirmação** (comandos, arquivos, rede, navegador). Por isso:
 - O pod não recebe o token da ServiceAccount nem as variáveis dos Services do cluster.
-- A NetworkPolicy só deixa entrar o Traefik e só deixa sair DNS e a internet: bloqueia os pods e Services do cluster (Postgres, Redis, S3, API, Grafana, ArgoCD), a rede da Oracle (`10.0.0.0/16`), a VPN (`100.64.0.0/10`) e o metadata da instância (`169.254.169.254`). **Limite:** o IP público da VPS continua alcançável; hoje os serviços estão atrás da VPN, mas uma porta aberta na internet no Terraform também ficaria visível para os agentes.
+- A NetworkPolicy só deixa entrar o Traefik e só deixa sair DNS e a internet: bloqueia os pods e Services do cluster (Postgres, Redis, S3, API, Grafana, ArgoCD), a rede da Oracle (`10.0.0.0/16`), a VPN (`100.64.0.0/10`) e o metadata da instância (`169.254.169.254`). **Exceção:** a porta 3773 das máquinas ligadas ao T3 Code (veja *Ligar a VPS às outras máquinas*). **Limite:** o IP público da VPS continua alcançável; hoje os serviços estão atrás da VPN, mas uma porta aberta na internet no Terraform também ficaria visível para os agentes.
 - Todos os agentes compartilham o mesmo usuário (UID 1000): um agente consegue ler os arquivos e os logins dos outros.
 - O sandbox do Chromium do navegador embutido está **desligado** (`T3CODE_SERVER_BROWSER_SANDBOX=0`), porque o contêiner não tem o perfil de seccomp que ele exigiria. O isolamento fica por conta do contêiner e da NetworkPolicy.
 - **O servidor imprime um token de pareamento nos logs ao iniciar.** Os logs do cluster vão para o Loki, então trate os logs de inicialização do `t3code` como se contivessem uma senha: não os cole em lugar nenhum e use sempre `t3 pair` (abaixo) para parear. O token de uso único vale cerca de 5 minutos (a saída do `t3 pair` mostra a linha `Expires`).
@@ -58,6 +58,15 @@ Os agentes rodam com **acesso total dentro do contêiner, sem pedir confirmaçã
 - **App desktop, direto pelo domínio:** adicione a rota `https://t3.eduardofontana.dev` em **Settings → Environments → Add route**. Depende do Middleware `forwarded-proto-https` (veja *Se der errado*): sem ele o app recebe `401` no WebSocket.
 - **T3 Connect (relay do T3 Code, funciona sem a VPN):** no pod, `t3 connect`; como o pod não tem navegador, aperte `H` (modo headless), abra o endereço `accounts.t3.codes/device` que ele mostra e confirme o código com a sua conta T3. Depois **reinicie o pod** (`kubectl -n t3code rollout restart deploy/t3code`) para o servidor montar o túnel, e confira com `t3 connect status` (`Environment link: provisioned`, túnel conectado). No app, entre com a mesma conta T3. O erro `Service setup failed … systemd` do `t3 connect` é esperado no contêiner e pode ser ignorado. Conectar por esse caminho passa pelos servidores do T3 Connect (T3 Tools, Inc.). Contas gratuitas ligam até 3 máquinas.
 - Fixe o nome do environment (o padrão é o nome do pod, que muda a cada reinício): `t3 environment name "VPS"` dentro do pod.
+
+## Ligar a VPS às outras máquinas
+Um *link* deixa os agentes de uma máquina delegarem trabalho para outra. Ele é de uma via; o de volta é opcional (**Also link … back**).
+- **Máquina → VPS:** use `https://t3.eduardofontana.dev`. Não precisa de nada além da VPN.
+- **VPS → máquina:** use o nome, com HTTP e a porta: `http://angel.snakebird-loggerhead.ts.net:3773` ou `http://ntsp-pe0g5lgm.snakebird-loggerhead.ts.net:3773`. O T3 Code recusa mandar a credencial por HTTP para um IP, mas aceita nomes `.ts.net`, porque o Tailscale já criptografa. A máquina precisa estar ligada, na VPN e com o acesso de rede ligado no T3 Code.
+
+**Liberar outra máquina:** o pod só alcança as que estão em dois lugares: o IP em `networkpolicy.yaml` (porta 3773) e o nome em `hostAliases`, no `t3code.yaml`. Mudar o `hostAliases` reinicia o pod e interrompe os agentes em andamento. Se uma máquina for removida e recriada no Tailscale, o IP muda e os dois arquivos também.
+
+**Risco:** os agentes da VPS rodam sem pedir confirmação, e com o link de volta podem comandar agentes nessas máquinas, até o nível de acesso do link. Prefira um nível abaixo de **Full access**: assim eles só mexem nas conversas que criaram.
 
 ## Atualizar
 Há dois caminhos, e eles convivem:
@@ -112,6 +121,7 @@ Os códigos: `url_mismatch` (o servidor montou uma URL diferente da que o app as
 | `exec format error` | Imagem `amd64` | A imagem precisa ser `linux/arm64`; refaça o workflow |
 | Pod `Running` mas não passa de `0/1` por minutos | Primeira subida baixando o executável, ou sem saída para `github.com` | `kubectl -n t3code logs deploy/t3code` (cuidado com o token de pareamento no log); confira a NetworkPolicy |
 | Pod `OOMKilled` | Passou do limit de 6Gi (muitos agentes em paralelo) | Suba o limit em `t3code.yaml` ou reduza os agentes simultâneos |
+| Link da VPS para uma máquina falha com `Failed to fetch remote environment endpoint … Transport error` | A máquina não está liberada (IP em `networkpolicy.yaml` e nome em `hostAliases`), está desligada ou fora da VPN | *Ligar a VPS às outras máquinas*, acima |
 | Endereço não abre | VPN desligada, registro `A` ausente ou com proxy ligado, ou certificado pendente | [Expor com domínio](expor-com-dominio.md), [Domínio e certificados](../rede-e-certificados/dominio-e-certificados.md) |
 | Abre, mas a interface não conecta | WebSocket barrado, ou a NetworkPolicy bloqueando o Traefik | Veja os logs do Traefik e confira o `ingress` da NetworkPolicy |
 | App desktop diz `could not establish a WebSocket connection` (rota *Direct*) e o navegador funciona | O Traefik envia `X-Forwarded-Proto: wss` nas requisições de WebSocket; o T3 Code só reconhece `https`, monta a URL como `http://…` e recusa o `/ws` com `401` (`url_mismatch` no trace) | O Middleware `forwarded-proto-https` (`gitops/manifests/t3code/middleware.yaml`) força `https`; confira que ele existe (`kubectl -n t3code get middleware`) e que o Traefik tem o provedor `kubernetesCRD` ligado |

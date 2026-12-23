@@ -3,6 +3,7 @@
 #   - Saída: DNS e a internet (APIs dos agentes, GitHub, npm). Bloqueia as redes privadas: os pods e Services do
 #     cluster (Postgres, Redis, S3, API, Grafana, ArgoCD), a VCN da Oracle (10.0.0.0/16), a VPN (100.64.0.0/10) e
 #     o metadata da instância (169.254.169.254).
+#     Exceção: a porta 3773 das máquinas do usuário na VPN, para os links entre ambientes do T3 Code.
 # Limite: o IP público da VPS continua alcançável; hoje os serviços estão atrás da VPN, mas uma porta aberta na
 # internet no Terraform também ficaria visível para os agentes.
 apiVersion: networking.k8s.io/v1
@@ -46,3 +47,13 @@ spec:
               - 192.168.0.0/16
               - 100.64.0.0/10
               - 169.254.0.0/16
+    # Exceção na VPN: as máquinas do usuário ligadas ao T3 Code ("links"), só na porta do T3 Code.
+    # Os nomes delas estão em hostAliases, no t3code.yaml: mude os dois juntos.
+    - to:
+        - ipBlock:
+            cidr: 100.66.145.66/32 # angel
+        - ipBlock:
+            cidr: 100.123.181.79/32 # ntsp-pe0g5lgm
+      ports:
+        - protocol: TCP
+          port: 3773

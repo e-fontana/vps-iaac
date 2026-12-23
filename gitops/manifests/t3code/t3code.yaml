@@ -16,7 +16,7 @@
 #
 # Segurança: os agentes rodam com acesso total dentro do contêiner, sem pedir confirmação. Por isso o pod não
 # recebe o token da ServiceAccount nem as variáveis de Services, e a NetworkPolicy (networkpolicy.yaml) impede
-# alcançar o cluster, a VCN, a VPN e o metadata da Oracle. Todos os agentes compartilham o mesmo usuário (UID 1000).
+# alcançar o cluster, a VCN, a VPN (menos o T3 Code das máquinas do usuário) e o metadata da Oracle. Todos os agentes compartilham o mesmo usuário (UID 1000).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -50,6 +50,13 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # Máquinas do usuário para os links do T3 Code. O DNS do cluster não resolve nomes .ts.net, e o T3 Code só aceita
+      # HTTP na VPN por esses nomes (não pelo IP). Os IPs são os do Tailscale e também estão em networkpolicy.yaml.
+      hostAliases:
+        - ip: 100.66.145.66
+          hostnames: ["angel.snakebird-loggerhead.ts.net"]
+        - ip: 100.123.181.79
+          hostnames: ["ntsp-pe0g5lgm.snakebird-loggerhead.ts.net"]
       terminationGracePeriodSeconds: 60
       # Imagem privada no GHCR: Secret criado por templates/api/create-pull-secret.sh (fora do Git).
       imagePullSecrets:
