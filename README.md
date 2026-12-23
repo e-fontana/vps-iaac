@@ -1,6 +1,6 @@
 # cloud
 
-VPS no Always Free da Oracle (ARM) rodando k3s mínimo + ArgoCD, acessível só pela VPN (Tailscale). Hospeda a API
+VPS no Always Free da Oracle (ARM) rodando k3s mínimo + ArgoCD, acessível só pela VPN (Tailscale), com exceção do Langfuse. Hospeda a API
 (`api.eduardofontana.dev`), o Postgres, o Redis, um S3 local (SeaweedFS) e o monitoramento (Grafana, Prometheus, Loki, Tempo).
 
 ## Documentação
