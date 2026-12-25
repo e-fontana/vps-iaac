@@ -48,7 +48,7 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # Cloudflare: 7844 é o túnel (QUIC ou HTTP/2); 443 busca as chaves que validam o login do Access.
+    # Cloudflare: 7844 é o túnel (QUIC ou HTTP/2).
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
@@ -63,5 +63,3 @@ spec:
           port: 7844
         - protocol: TCP
           port: 7844
-        - protocol: TCP
-          port: 443

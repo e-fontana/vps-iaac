@@ -2,11 +2,11 @@
 
 > **Resumo:** o que é o Langfuse, como ele roda na VPS e o passo a passo para trazê-lo do Railway sem perder dados.
 > **Para quem:** quem vai fazer a migração ou cuidar do Langfuse depois. **Dificuldade:** avançada (a ordem dos passos importa).
-> **Palavras-chave:** langfuse, prompts, traces, ia, panorama, railway, migração, clickhouse, acesso externo, cloudflare tunnel, cloudflare access, LANGFUSE_BASE_URL, migrate-data.sh, create-secrets.sh, create-external-access.sh.
+> **Palavras-chave:** langfuse, prompts, traces, ia, panorama, railway, migração, clickhouse, acesso externo, cloudflare tunnel, LANGFUSE_BASE_URL, migrate-data.sh, create-secrets.sh, create-external-access.sh.
 
 > **O que foi testado:** os manifests foram validados contra o esquema do Kubernetes. A cópia foi testada fora do cluster, com o
 > esquema real do Langfuse 4.104.0: Postgres 18 → 17 e ClickHouse 26.4.5.143 → S3 → ClickHouse. O script do acesso externo foi testado
-> com uma API falsa da Cloudflare, e as rotas do túnel com o `cloudflared` real. **Não foi testado:** nada no cluster, a Cloudflare de
+> com uma API falsa da Cloudflare, e a rota do túnel com o `cloudflared` real. **Não foi testado:** nada no cluster, a Cloudflare de
 > verdade, o bucket do Railway como destino do backup e os dados reais. Por isso existe o **ensaio** (passo 4).
 
 ## O que é e onde fica
@@ -30,15 +30,22 @@ No Railway o conjunto usava cerca de 2,7 GB. A VPS tinha uns 7 GB livres, mas o 
 | Caminho | Quem usa | O que protege |
 |---|---|---|
 | `/api/public` | O `server` do Panorama (no Railway, fora da VPN) e os SDKs | A chave do projeto, exigida pelo Langfuse |
-| Todo o resto (interface) | O time | O login do **Cloudflare Access** (só os e-mails autorizados) e depois a conta do Langfuse |
+| Todo o resto (interface) | O time | A conta do Langfuse. O cadastro aberto está desligado |
+
+A tela de login fica visível para qualquer pessoa na internet, como já era no Railway. Por isso: senhas fortes e Langfuse atualizado.
 
 Quem faz isso é um **Cloudflare Tunnel**: o pod `langfuse-tunnel` se conecta à Cloudflare de dentro para fora, e nenhuma porta é aberta na
 Oracle. O nome tem um nível só porque o certificado gratuito da Cloudflare não cobre `langfuse.panorama.eduardofontana.dev`.
 Uma NetworkPolicy só deixa esse pod falar com o `langfuse-web`: uma rota para outro serviço, criada por engano, não funciona.
 O tráfego passa pela Cloudflare, que termina o HTTPS.
 
-**Liberar ou remover uma pessoa:** Cloudflare Zero Trust → *Access* → *Applications* → **Langfuse** → *Policies*. Quem é novo também
-precisa de um convite no próprio Langfuse, porque o cadastro aberto está desligado.
+**Liberar ou remover uma pessoa:** no próprio Langfuse, em *Settings → Members*. Com o cadastro desligado, o convite só funciona para quem
+**já tem conta**. Para alguém novo: mude `AUTH_DISABLE_SIGNUP` para `"false"` em `gitops/manifests/langfuse/langfuse.yaml`, faça o push e o *Sync*,
+reinicie com `$KUBECTL -n langfuse rollout restart deploy/langfuse-web`, espere a pessoa criar a conta e desfaça do mesmo jeito.
+Nesse intervalo qualquer um pode criar conta, então seja breve.
+
+**Quer um segundo login na frente?** Dá para acrescentar o Cloudflare Access (Zero Trust) depois, sem trocar o endereço. Deixe
+`/api/public` fora dele, senão o `server` para de conseguir usar o Langfuse.
 
 ## Migração do Railway
 Rode da raiz do repositório, com a VPN ligada e a CLI do Railway ligada ao projeto do Panorama. Os passos 1 a 4 não afetam o que está no ar.
@@ -54,14 +61,21 @@ railway variable list --service langfuse --environment dev --kv |
 ```
 
 **2. Acesso externo** (Cloudflare)
-1. Em [one.dash.cloudflare.com](https://one.dash.cloudflare.com), ative o Zero Trust (o plano Free serve) e confirme que há um método de
-   login, como o **One-time PIN** (código por e-mail).
-2. Crie um token em *My Profile → API Tokens → Custom token*. As permissões estão no topo do script. Apague-o depois de usar.
-3. Rode com o e-mail de cada pessoa que abre a interface. Ele pergunta o token sem mostrá-lo:
+1. Crie um token em [API Tokens](https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens) → *Create token* → *Start from scratch*:
+
+   | Política | Permissão | Nível |
+   |---|---|---|
+   | Account | Cloudflare Tunnel | Edit |
+   | Zone (só `eduardofontana.dev`) | Zone | Read |
+   | Zone (só `eduardofontana.dev`) | DNS | Edit |
+
+2. Rode o script. Ele pergunta o token sem mostrá-lo:
 ```bash
-templates/langfuse/create-external-access.sh voce@exemplo.com colega@exemplo.com
+templates/langfuse/create-external-access.sh
 ```
-O script cria o login, o túnel, o Secret `langfuse-tunnel` e o DNS. Não crie o registro `A` das outras aplicações para este endereço.
+3. Apague o token.
+
+O script cria o túnel, o Secret `langfuse-tunnel` e o DNS. Não crie o registro `A` das outras aplicações para este endereço.
 
 **3. Subir só os bancos:** com o PR no `main`, clique em **Sync** na Application `langfuse`. Web e worker ficam com 0 réplicas de propósito.
 ```bash
@@ -77,9 +91,9 @@ $KUBECTL -n langfuse get pods -w
 Confira **sem a VPN**:
 ```bash
 curl https://langfuse.eduardofontana.dev/api/public/health     # {"status":"OK","version":"4.104.0"}
-curl -sI https://langfuse.eduardofontana.dev/ | head -n 3      # 302 para <equipe>.cloudflareaccess.com
+curl -s -o /dev/null -w '%{http_code}\n' https://langfuse.eduardofontana.dev/api/public/v2/prompts    # 401: sem a chave, a API recusa
 ```
-Depois abra o endereço no navegador, passe pelo login da Cloudflare, entre com a sua conta e veja os prompts e os traces antigos.
+Depois abra o endereço no navegador, entre com a sua conta e veja os prompts e os traces antigos.
 Não apague traces no ensaio: o bucket é o mesmo do Railway. Depois, desligue:
 ```bash
 $KUBECTL -n langfuse scale deploy langfuse-web langfuse-worker --replicas=0
@@ -103,7 +117,7 @@ Antes da limpeza: volte `LANGFUSE_BASE_URL` para `https://langfuse.panorama.edua
 ## Como saber que deu certo
 - `/api/public/health` responde `{"status":"OK","version":"4.104.0"}` sem VPN.
 - Uma conversa nova com a IA do Panorama aparece em *Traces*, e o log do `server` não mostra "usando fallback local".
-- Numa janela anônima, o endereço pede o login da Cloudflare **antes** de mostrar o Langfuse, e um e-mail não autorizado não entra.
+- Numa janela anônima, o endereço pede a conta do Langfuse e não oferece cadastro.
 
 ## Depois da migração
 - **Sem backup automático:** Postgres e ClickHouse ficam no disco da VPS. Os prompts são o mais difícil de refazer.
@@ -118,9 +132,7 @@ Antes da limpeza: volte `LANGFUSE_BASE_URL` para `https://langfuse.panorama.edua
 | Job do Postgres falhou | A carga é uma transação só: o destino ficou como estava. Veja o erro no log que o script mostra. |
 | Erro 1033 ou 530 da Cloudflare | O túnel está desconectado: `$KUBECTL -n langfuse logs deploy/langfuse-tunnel`. |
 | Erro 502 | O túnel está no ar, mas o `langfuse-web` não (normal com 0 réplicas). |
-| A interface responde 403 depois do login | A aplicação do Access foi recriada e o `audTag` da rota do túnel ficou antigo: atualize-o em *Networks → Tunnels*. |
-| O `server` recebe uma página HTML ou 403 em `/api/public` | Falta a aplicação "Langfuse API" (*bypass*) no Access, ou o *Bot Fight Mode* da zona barrou o Railway (veja *Security → Events*). |
-| O código do login não chega | O e-mail não está na política, ou caiu no spam. |
+| O `server` recebe uma página HTML ou 403 em `/api/public` | O *Bot Fight Mode* da zona barrou o Railway (veja *Security → Events*). |
 | `langfuse-clickhouse` com `MEMORY_LIMIT_EXCEEDED` | Suba `max_server_memory_usage` e o limite do contêiner juntos. |
 | `OOMKilled` | Falta de memória: veja o uso no Grafana. |
 

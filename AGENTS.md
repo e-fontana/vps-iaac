@@ -4,7 +4,7 @@ Instruções para assistentes de IA que trabalham neste repositório. Para o con
 [docs/README.md](docs/README.md) (comece pelo [guia para assistentes](docs/suporte/para-assistentes-de-ia.md)).
 
 ## O projeto em 5 linhas
-- Uma VPS no Always Free da Oracle (**ARM, `arm64`**) rodando **k3s + ArgoCD (GitOps)**, acessível **só pela VPN Tailscale** (única exceção: o Langfuse, na internet por um Cloudflare Tunnel com login do Cloudflare Access).
+- Uma VPS no Always Free da Oracle (**ARM, `arm64`**) rodando **k3s + ArgoCD (GitOps)**, acessível **só pela VPN Tailscale** (única exceção: o Langfuse, na internet por um Cloudflare Tunnel).
 - Hospeda a API NestJS (`api.eduardofontana.dev`, repositório separado `e-fontana/api`), Postgres, Redis e SeaweedFS (S3) compartilhados, e a observabilidade (Alloy → Prometheus, Loki, Tempo; Grafana).
 - O ArgoCD aplica o que está em `gitops/` no `main`. Segredos **não** vão para o Git.
 - IP da VPS na VPN: `100.95.76.83`. Comandos de cluster: `ssh ubuntu@100.95.76.83 'sudo k3s kubectl ...'`.

@@ -11,7 +11,7 @@
 4. Termos desconhecidos: [Glossário](../comecando/glossario.md).
 
 ## Fatos que valem para todo o projeto
-- Tudo é acessado **só pela VPN** (Tailscale), menos o Langfuse (Cloudflare Tunnel + Access). IP da VPS na VPN: `100.95.76.83`. Comandos de cluster: `ssh ubuntu@100.95.76.83 'sudo k3s kubectl ...'`.
+- Tudo é acessado **só pela VPN** (Tailscale), menos o Langfuse (Cloudflare Tunnel). IP da VPS na VPN: `100.95.76.83`. Comandos de cluster: `ssh ubuntu@100.95.76.83 'sudo k3s kubectl ...'`.
 - Scripts de `templates/` rodam **da raiz do repositório `cloud`**, enviados por SSH (`ssh ... 'bash -s -- <args>' < templates/<...>.sh`).
 - Domínio: `eduardofontana.dev` (Cloudflare); `argocd.`, `grafana.` e `api.` apontam para `100.95.76.83` **com o proxy desligado**.
 - A VPS é **ARM (`arm64`)**: imagens precisam ser `linux/arm64`.
