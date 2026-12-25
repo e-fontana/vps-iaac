@@ -77,7 +77,8 @@ templates/langfuse/create-external-access.sh
 
 O script cria o túnel, o Secret `langfuse-tunnel` e o DNS. Não crie o registro `A` das outras aplicações para este endereço.
 
-**3. Subir só os bancos:** com o PR no `main`, clique em **Sync** na Application `langfuse`. Web e worker ficam com 0 réplicas de propósito.
+**3. Subir só os bancos:** com o PR no `main`, clique em **Sync** na Application `langfuse`. Numa instalação nova, deixe antes web e
+worker com `replicas: 0` em `gitops/manifests/langfuse/langfuse.yaml`, até os dados serem copiados.
 ```bash
 $KUBECTL -n langfuse get pods    # clickhouse, redis e tunnel Running
 ```
@@ -101,8 +102,9 @@ $KUBECTL -n langfuse scale deploy langfuse-web langfuse-worker --replicas=0
 
 **5. Virada** (alguns minutos sem Langfuse: o `server` usa os prompts locais, e os traces desse intervalo se perdem)
 1. No Railway, remova o deployment ativo de `langfuse` e depois o de `langfuse-worker`. **Deixe o ClickHouse e o Postgres no ar.**
-2. Cópia definitiva: `templates/langfuse/migrate-data.sh --substituir`. As contagens têm de ser **iguais**.
-3. Em `gitops/manifests/langfuse/langfuse.yaml`, mude as duas `replicas: 0` para `1`, faça o push e o *Sync*.
+2. Na VPS, deixe `langfuse-web` e `langfuse-worker` com 0 réplicas (`scale`, como no ensaio) e espere os pods sumirem.
+   Cópia definitiva: `templates/langfuse/migrate-data.sh --substituir`. As contagens têm de ser **iguais**.
+3. Volte os dois para 1 réplica. O Git precisa ter `replicas: 1` nos dois, senão o próximo *Sync* desliga o Langfuse.
 4. No serviço `server` do Railway, `LANGFUSE_BASE_URL=https://langfuse.eduardofontana.dev`. As chaves não mudam.
 5. Se usa o MCP do Langfuse (`/api/public/mcp`), troque o endereço nele também. Avise o time: o antigo (`langfuse.panorama.eduardofontana.dev`) deixa de abrir.
 
