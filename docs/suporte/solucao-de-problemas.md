@@ -33,6 +33,7 @@
 | T3 Code `OOMKilled` | Passou do limite de 6Gi (muitos agentes em paralelo) | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o endereço abre, mas a interface não conecta | WebSocket barrado ou NetworkPolicy bloqueando o Traefik | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o app desktop recebe `401` no WebSocket (`could not establish a WebSocket connection`) com o navegador funcionando | O Traefik manda `X-Forwarded-Proto: wss` nos WebSockets; o T3 Code só aceita `https` | [T3 Code](../aplicacoes/t3code.md) (Middleware `forwarded-proto-https`) |
+| Langfuse: o `server` do Panorama registra "usando fallback local" | O túnel da Cloudflare (`langfuse-tunnel`) ou o `langfuse-web` está fora do ar | [Langfuse](../aplicacoes/langfuse.md) |
 
 ## Comandos de diagnóstico
 Todos pela VPN. Abra um terminal na VPS com `ssh ubuntu@100.95.76.83` ou prefixe cada comando com `ssh ubuntu@100.95.76.83`.

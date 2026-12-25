@@ -1,0 +1,81 @@
+# Redis só do Langfuse (filas do worker). Não usa o Redis compartilhado de propósito: as filas são muito ativas,
+# precisam de noeviction e de comandos que a ACL de templates/redis/new-user.sh bloqueia.
+# Senha no Secret "langfuse-redis" (chave REDIS_AUTH). AOF em volume local-path, sem backup: guarda só filas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse-redis
+  labels:
+    app: langfuse-redis
+spec:
+  selector:
+    app: langfuse-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: langfuse-redis
+  labels:
+    app: langfuse-redis
+spec:
+  serviceName: langfuse-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: langfuse-redis
+  template:
+    metadata:
+      labels:
+        app: langfuse-redis
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: redis
+          image: redis:8.10.3-alpine
+          command: ["sh", "-c"]
+          args:
+            - |
+              exec docker-entrypoint.sh redis-server --requirepass "$REDIS_AUTH" \
+                --appendonly yes --appendfsync everysec \
+                --maxmemory 192mb --maxmemory-policy noeviction
+          env:
+            - name: REDIS_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: langfuse-redis
+                  key: REDIS_AUTH
+          ports:
+            - name: redis
+              containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli --no-auth-warning -a \"$REDIS_AUTH\" ping | grep -q PONG"]
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli --no-auth-warning -a \"$REDIS_AUTH\" ping | grep -q PONG"]
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 384Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

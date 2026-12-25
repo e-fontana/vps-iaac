@@ -51,6 +51,7 @@
 | **Middleware (Traefik)** | Uma regra que o Traefik aplica à requisição antes de entregá-la à aplicação (por exemplo, acertar um cabeçalho). Aqui, o `forwarded-proto-https` do T3 Code. Precisa do provedor `kubernetesCRD` ligado no Traefik. |
 | **WebSocket** | Conexão que fica aberta entre o navegador e o servidor, usada pela interface do T3 Code para mostrar o trabalho dos agentes em tempo real. |
 | **NetworkPolicy** | Regra de firewall entre pods: diz com quem um pod pode falar. |
+| **Cloudflare Tunnel** | Publica um serviço na internet sem abrir portas na VPS: um pod (`cloudflared`) se conecta à Cloudflare de dentro para fora. Aqui, só o Langfuse. |
 
 ## Veja também
 - [Visão geral](visao-geral.md) · [Índice](../README.md)

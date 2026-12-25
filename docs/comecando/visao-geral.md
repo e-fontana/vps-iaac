@@ -8,7 +8,7 @@
 
 Uma única máquina virtual (a **VPS**) na Oracle Cloud, no plano gratuito (Always Free, processador ARM). Dentro dela roda o **k3s**, uma versão enxuta do Kubernetes, que é o programa que liga, desliga e vigia as aplicações. Quem diz ao k3s o que rodar é o **ArgoCD**, que lê os arquivos deste repositório no GitHub (isso se chama **GitOps**: o repositório é a fonte da verdade, e quem muda o repositório muda a infra).
 
-O acesso é só pela **VPN Tailscale**. Nada é publicado na internet aberta: sem estar conectado à VPN, os endereços abaixo não respondem.
+O acesso é só pela **VPN Tailscale**. Sem estar conectado à VPN, os endereços abaixo não respondem. A única exceção é o [Langfuse](../aplicacoes/langfuse.md), aberto na internet por um Cloudflare Tunnel.
 
 ```
  Você (com a VPN ligada)
@@ -34,6 +34,7 @@ O acesso é só pela **VPN Tailscale**. Nada é publicado na internet aberta: se
 | Painel do Grafana | `https://grafana.eduardofontana.dev` |
 | API | `https://api.eduardofontana.dev` |
 | T3 Code (agentes de código) | `https://t3.eduardofontana.dev` |
+| Langfuse (traces e prompts da IA) | `https://langfuse.eduardofontana.dev` |
 | IP da VPS dentro da VPN (Tailscale) | `100.95.76.83` |
 | Entrar na VPS por SSH | `ssh ubuntu@100.95.76.83` (ou `ssh ubuntu@argocd`) |
 | Repositório do GitOps | `github.com/e-fontana/vps-iac` (público) |

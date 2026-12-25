@@ -1,0 +1,22 @@
+# Langfuse (observabilidade e prompts da IA do Panorama), em gitops/manifests/langfuse.
+#
+# SEM sync automático de propósito: os Secrets precisam existir antes (senão os pods ficam em
+# CreateContainerConfigError) e, na migração, os dados precisam ser restaurados antes de a aplicação subir.
+# Secrets: langfuse-db (templates/postgres/new-database.sh) e langfuse-app, langfuse-clickhouse, langfuse-redis
+# (templates/langfuse/create-secrets.sh) e langfuse-tunnel (templates/langfuse/create-external-access.sh). Passo a passo: docs/aplicacoes/langfuse.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: langfuse
+  namespace: argocd
+  labels:
+    group: workloads
+spec:
+  project: workloads
+  source:
+    repoURL: https://github.com/e-fontana/vps-iac.git
+    targetRevision: main
+    path: gitops/manifests/langfuse
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: langfuse

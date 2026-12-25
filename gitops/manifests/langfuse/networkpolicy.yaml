@@ -1,0 +1,65 @@
+# ClickHouse e Redis só aceitam conexões de pods desta namespace (web, worker e os Jobs da migração).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: langfuse-data
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["langfuse-clickhouse", "langfuse-redis"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# O túnel só alcança o langfuse-web. Mesmo que alguém acrescente uma rota nele pela Cloudflare (ex.: argocd, postgres),
+# a conexão morre aqui: nenhum outro serviço da VPS sai para a internet por este caminho.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: langfuse-tunnel
+spec:
+  podSelector:
+    matchLabels:
+      app: langfuse-tunnel
+  policyTypes:
+    - Ingress # nenhuma entrada (as probes do kubelet, no próprio nó, continuam passando)
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: langfuse-web
+      ports:
+        - protocol: TCP
+          port: 3000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Cloudflare: 7844 é o túnel (QUIC ou HTTP/2).
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - protocol: UDP
+          port: 7844
+        - protocol: TCP
+          port: 7844

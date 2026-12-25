@@ -30,6 +30,7 @@
 | Alterar a estrutura do banco | [Migrações do banco](aplicacoes/migracoes-do-banco.md) |
 | Dar um endereço (domínio) a uma aplicação | [Expor com domínio](aplicacoes/expor-com-dominio.md) |
 | Instalar, usar ou atualizar o T3 Code (agentes de código pelo navegador) | [T3 Code](aplicacoes/t3code.md) |
+| Migrar ou operar o Langfuse (traces e prompts da IA do Panorama) | [Langfuse](aplicacoes/langfuse.md) |
 | Diagnosticar um erro | [Solução de problemas](suporte/solucao-de-problemas.md) |
 
 ## Organização das pastas

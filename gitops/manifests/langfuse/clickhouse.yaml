@@ -1,0 +1,123 @@
+# ClickHouse do Langfuse: guarda os traces. 1 réplica, volume local-path (disco da VPS), SEM backup automático.
+# Só é alcançável dentro da namespace (networkpolicy.yaml): langfuse-clickhouse:8123 (HTTP) e :9000 (nativo).
+#
+# Mesma versão que rodava no Railway: o RESTORE da migração exige versão igual ou mais nova que a do BACKUP.
+# Memória: o ClickHouse usa caches enquanto houver espaço. max_server_memory_usage (1,4 GB) fica abaixo do limite
+# do contêiner (2Gi): perto do teto ele recusa a consulta, em vez de o kernel matar o pod.
+# Usuário, senha e nome do banco: Secret "langfuse-clickhouse" (templates/langfuse/create-secrets.sh).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: langfuse-clickhouse
+data:
+  # Tabelas de log do próprio ClickHouse que o Langfuse não lê: só gastariam disco, CPU e memória.
+  # https://langfuse.com/self-hosting/configuration/scaling
+  langfuse.xml: |
+    <clickhouse>
+        <max_server_memory_usage>1400000000</max_server_memory_usage>
+        <mark_cache_size>134217728</mark_cache_size>
+        <trace_log remove="1"/>
+        <text_log remove="1"/>
+        <opentelemetry_span_log remove="1"/>
+        <asynchronous_metric_log remove="1"/>
+        <metric_log remove="1"/>
+        <latency_log remove="1"/>
+    </clickhouse>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse-clickhouse
+  labels:
+    app: langfuse-clickhouse
+spec:
+  selector:
+    app: langfuse-clickhouse
+  ports:
+    - name: http
+      port: 8123
+      targetPort: 8123
+    - name: native
+      port: 9000
+      targetPort: 9000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: langfuse-clickhouse
+  labels:
+    app: langfuse-clickhouse
+spec:
+  serviceName: langfuse-clickhouse
+  replicas: 1
+  selector:
+    matchLabels:
+      app: langfuse-clickhouse
+  template:
+    metadata:
+      labels:
+        app: langfuse-clickhouse
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:26.4.5.143
+          envFrom:
+            - secretRef:
+                name: langfuse-clickhouse # CLICKHOUSE_USER, CLICKHOUSE_PASSWORD, CLICKHOUSE_DB
+          env:
+            - name: TZ # o Langfuse exige UTC
+              value: UTC
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: native
+              containerPort: 9000
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/clickhouse
+            - name: config
+              mountPath: /etc/clickhouse-server/config.d/langfuse.xml
+              subPath: langfuse.xml
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: config
+          configMap:
+            name: langfuse-clickhouse
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
