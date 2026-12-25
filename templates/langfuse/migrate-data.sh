@@ -24,7 +24,9 @@ case ${1:-} in
   *) echo "uso: migrate-data.sh [--substituir]" >&2; exit 1 ;;
 esac
 
-PODS=$($KUBECTL -n "$NS" get pods -l 'app in (langfuse-web,langfuse-worker)' -o name </dev/null)
+# Um seletor simples por vez: com KUBECTL="ssh ...", o shell da VPS interpretaria os parênteses de "app in (...)".
+PODS=$($KUBECTL -n "$NS" get pods -l app=langfuse-web -o name </dev/null)
+PODS+=$($KUBECTL -n "$NS" get pods -l app=langfuse-worker -o name </dev/null)
 [[ -z $PODS ]] || { echo "langfuse-web/langfuse-worker estão rodando na VPS: deixe os dois com 0 réplicas. Nada foi alterado" >&2; exit 1; }
 $KUBECTL -n "$NS" get secret langfuse-app langfuse-db langfuse-clickhouse langfuse-source -o name </dev/null >/dev/null
 $KUBECTL -n "$NS" rollout status statefulset/langfuse-clickhouse --timeout=60s </dev/null
@@ -77,4 +79,4 @@ YAML
 
 run_job langfuse-migrate-postgres postgres:18-alpine "$HERE/job-postgres.sh" langfuse-source langfuse-db
 run_job langfuse-migrate-clickhouse curlimages/curl:8.11.1 "$HERE/job-clickhouse.sh" langfuse-source langfuse-clickhouse langfuse-app
-echo "dados copiados. Próximo passo: replicas: 1 em gitops/manifests/langfuse/langfuse.yaml (docs/aplicacoes/langfuse.md)"
+echo "dados copiados. Próximo passo: subir langfuse-web e langfuse-worker com 1 réplica (docs/aplicacoes/langfuse.md)"
