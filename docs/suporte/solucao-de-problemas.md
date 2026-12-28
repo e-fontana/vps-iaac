@@ -29,6 +29,7 @@
 | `/v1/health/ready` responde 503 | Dependência fora do ar (banco, Redis ou storage); veja o corpo da resposta | [Publicar a API](../aplicacoes/publicar-a-api.md) |
 | Dashboard do Grafana sem dados | A API não está exportando OTLP, ou não houve tráfego | [Logs, traces e métricas](../observabilidade/logs-traces-e-metricas.md) |
 | Gravações no S3 travam, "Not enough data nodes" | Disco da VPS acima de 95% (limite `minFreeSpace`) | [S3](../servicos/armazenamento-s3.md) |
+| ai-memory responde `403 forbidden host`, `401`, ou não captura nada | Host fora de `AI_MEMORY_ALLOWED_HOSTS`, token diferente do Secret, ou repositório sem `.ai-memory.toml` | [ai-memory](../aplicacoes/ai-memory.md) |
 | T3 Code em `ImagePullBackOff` | Falta o `ghcr-pull` na namespace `t3code`, ou o pacote do GHCR é privado e o token expirou | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code `OOMKilled` | Passou do limite de 6Gi (muitos agentes em paralelo) | [T3 Code](../aplicacoes/t3code.md) |
 | T3 Code: o endereço abre, mas a interface não conecta | WebSocket barrado ou NetworkPolicy bloqueando o Traefik | [T3 Code](../aplicacoes/t3code.md) |

@@ -19,7 +19,8 @@ O acesso é só pela **VPN Tailscale**. Sem estar conectado à VPN, os endereço
  │    ├─ argocd.eduardofontana.dev   → ArgoCD (painel do GitOps)               │
  │    ├─ grafana.eduardofontana.dev  → Grafana (gráficos e logs)               │
  │    ├─ api.eduardofontana.dev      → sua API                                 │
- │    └─ t3.eduardofontana.dev       → T3 Code (agentes de código)             │
+ │    ├─ t3.eduardofontana.dev       → T3 Code (agentes de código)             │
+ │    └─ memory.eduardofontana.dev   → ai-memory (memória dos agentes)         │
  │                                                                             │
  │  Serviços compartilhados: Postgres · Redis · SeaweedFS (S3)                 │
  │  Monitoramento: Alloy → Prometheus (métricas) · Loki (logs) · Tempo (traces)│
@@ -34,6 +35,7 @@ O acesso é só pela **VPN Tailscale**. Sem estar conectado à VPN, os endereço
 | Painel do Grafana | `https://grafana.eduardofontana.dev` |
 | API | `https://api.eduardofontana.dev` |
 | T3 Code (agentes de código) | `https://t3.eduardofontana.dev` |
+| ai-memory (memória dos agentes) | `https://memory.eduardofontana.dev` |
 | Langfuse (traces e prompts da IA) | `https://langfuse.eduardofontana.dev` |
 | IP da VPS dentro da VPN (Tailscale) | `100.95.76.83` |
 | Entrar na VPS por SSH | `ssh ubuntu@100.95.76.83` (ou `ssh ubuntu@argocd`) |
@@ -53,7 +55,7 @@ O acesso é só pela **VPN Tailscale**. Sem estar conectado à VPN, os endereço
 
 1. **Segredos nunca vão para o Git.** Senhas e tokens são criados direto no cluster por scripts, e nunca aparecem na tela.
 2. **O que está no `main` do repositório é o que o ArgoCD aplica.** Alguns serviços não aplicam sozinhos (precisam de um clique em *Sync*) de propósito, porque dependem de segredos criados antes.
-3. **Não há backup automático** de nenhum dado (bancos, arquivos, logs). Tudo fica no disco da VPS.
+3. **Não há backup automático** dos dados (bancos, arquivos, logs), exceto o da [ai-memory](../aplicacoes/ai-memory.md), que fica no mesmo disco. Tudo está no disco da VPS.
 4. **A máquina é ARM (`arm64`).** Imagens de contêiner construídas para `amd64` não funcionam nela (erro `exec format error`).
 
 ## Veja também
