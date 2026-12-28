@@ -4,6 +4,7 @@
 #     cluster (Postgres, Redis, S3, API, Grafana, ArgoCD), a VCN da Oracle (10.0.0.0/16), a VPN (100.64.0.0/10) e
 #     o metadata da instância (169.254.169.254).
 #     Exceção: a porta 3773 das máquinas do usuário na VPN, para os links entre ambientes do T3 Code.
+#     Exceção: a ai-memory (namespace "ai-memory", porta 49374), a memória compartilhada dos agentes.
 # Limite: o IP público da VPS continua alcançável; hoje os serviços estão atrás da VPN, mas uma porta aberta na
 # internet no Terraform também ficaria visível para os agentes.
 apiVersion: networking.k8s.io/v1
@@ -57,3 +58,14 @@ spec:
       ports:
         - protocol: TCP
           port: 3773
+    # Exceção no cluster: a memória compartilhada dos agentes (gitops/manifests/ai-memory), só na porta dela.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-memory
+          podSelector:
+            matchLabels:
+              app: ai-memory
+      ports:
+        - protocol: TCP
+          port: 49374

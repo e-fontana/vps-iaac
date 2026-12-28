@@ -18,7 +18,7 @@ gitops/
 │   ├── networking/           # cert-manager, cert-manager-config, traefik, argocd-ingress, tailscale-operator
 │   ├── observability/        # prometheus, loki, tempo, alloy, grafana, grafana-dashboards
 │   ├── infra/                # postgres, redis (compartilhados) e seaweedfs (S3 local)
-│   └── workloads/            # api, t3code (aplicações próprias)
+│   └── workloads/            # api, t3code, langfuse, ai-memory (aplicações próprias)
 └── manifests/                # YAML simples usados pelas Applications (ClusterIssuer, Ingress, API, bancos, dashboards do Grafana, T3 Code)
 ```
 
@@ -31,7 +31,7 @@ Projetos (-1) → grupo `networking` (0) → `infra` e `observability` (1) → `
 | Application | Sync | Por quê |
 |---|---|---|
 | `postgres` e `api` | **manual** (clique em *Sync*) | precisam de Secrets criados antes; sem eles o pod fica em `CreateContainerConfigError` |
-| todas as outras (networking, observability, `redis`, `seaweedfs`, dashboards) | automático | `redis` e `seaweedfs` também exigem Secrets, mas como sincronizam sozinhas, o script deve rodar **antes do `git push`** |
+| todas as outras (networking, observability, `redis`, `seaweedfs`, dashboards) | automático | `redis`, `seaweedfs` e `ai-memory` também exigem Secrets, mas como sincronizam sozinhas, o script deve rodar **antes do `git push`** |
 
 Uma Application manual aparece como `OutOfSync` até você clicar em *Sync*. Isso é esperado, não é erro.
 

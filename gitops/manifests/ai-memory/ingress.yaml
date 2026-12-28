@@ -1,0 +1,26 @@
+# https://memory.eduardofontana.dev, só pela VPN (a 443 não está exposta ao público).
+# DNS: registro A "memory" -> 100.95.76.83 na Cloudflare, com o proxy desligado (docs/aplicacoes/expor-com-dominio.md).
+# O host também precisa estar em AI_MEMORY_ALLOWED_HOSTS (ai-memory.yaml), senão o servidor responde 403.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-memory
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: memory.eduardofontana.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-memory
+                port:
+                  number: 49374
+  tls:
+    - hosts:
+        - memory.eduardofontana.dev
+      secretName: ai-memory-tls
