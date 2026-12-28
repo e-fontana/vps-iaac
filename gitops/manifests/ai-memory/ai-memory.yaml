@@ -1,0 +1,132 @@
+# ai-memory (https://github.com/akitaonrails/ai-memory, licença MIT): memória de longo prazo dos
+# agentes de código, compartilhada entre os computadores do usuário e o T3 Code da VPS. Imagem oficial, linux/arm64.
+#
+#   - 1 réplica e estratégia Recreate: o SQLite aceita UM servidor por volume. Nunca aumente as réplicas.
+#   - /data guarda tudo (wiki em markdown com git, SQLite, modelo de busca). Volume local-path;
+#     backup diário no S3 local (backup.yaml) e cópia fora da VPS à mão (docs/aplicacoes/ai-memory.md).
+#   - Sem LLM: nenhuma chave de provedor, o conteúdo não sai da VPS. A busca semântica roda no próprio pod.
+#   - Modelo multilingual-e5-small (~470 MB) porque o conteúdo é em português. É baixado em segundo plano na PRIMEIRA
+#     subida e só passa a valer depois de reiniciar o pod uma vez.
+#
+# Pré-requisito (fora do Git, ANTES do push): Secret "ai-memory-auth" (templates/ai-memory/create-secret.sh).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ai-memory-data
+  labels:
+    app: ai-memory
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # local-path não aplica o tamanho (usa o disco da VPS); o valor documenta quanto se espera usar.
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-memory
+  labels:
+    app: ai-memory
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ai-memory
+  template:
+    metadata:
+      labels:
+        app: ai-memory
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ai-memory
+          image: docker.io/akitaonrails/ai-memory:3.8.4
+          ports:
+            - name: http
+              containerPort: 49374
+          env:
+            # Token único de acesso (administrador). Quem o tem lê e apaga toda a memória.
+            - name: AI_MEMORY_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ai-memory-auth
+                  key: AI_MEMORY_AUTH_TOKEN
+            # Nomes aceitos no cabeçalho Host; qualquer outro recebe 403.
+            - name: AI_MEMORY_ALLOWED_HOSTS
+              value: "memory.eduardofontana.dev,ai-memory.ai-memory.svc.cluster.local,localhost,127.0.0.1"
+            - name: AI_MEMORY_AUTH__SECURE_COOKIE
+              value: "true"
+            - name: AI_MEMORY_EMBEDDING_MODEL
+              value: "multilingual-e5-small"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # O kubelet chama pelo IP do pod, que não está em ALLOWED_HOSTS: por isso o Host explícito nas probes.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          # Medido fora do cluster (arm64, quase sem dados): ~870 MB em uso, pico de ~1,3 GB com o modelo multilíngue.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 900Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ai-memory-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-memory
+  labels:
+    app: ai-memory
+spec:
+  selector:
+    app: ai-memory
+  ports:
+    - name: http
+      port: 49374
+      targetPort: http

@@ -1,0 +1,28 @@
+# ai-memory (memória compartilhada dos agentes de código), em gitops/manifests/ai-memory.
+#
+# Automática. Pré-requisitos ANTES do git push:
+#   - Secret "ai-memory-auth" na namespace "ai-memory": templates/ai-memory/create-secret.sh
+#     (sem ele o pod fica em CreateContainerConfigError)
+#   - bucket e Secret "ai-memory-s3", do backup: templates/seaweedfs/new-bucket.sh ai-memory ai-memory
+#   - registro A "memory" -> 100.95.76.83 na Cloudflare, com o proxy desligado
+# Passo a passo: docs/aplicacoes/ai-memory.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-memory
+  namespace: argocd
+  labels:
+    group: workloads
+spec:
+  project: workloads
+  source:
+    repoURL: https://github.com/e-fontana/vps-iac.git
+    targetRevision: main
+    path: gitops/manifests/ai-memory
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ai-memory
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

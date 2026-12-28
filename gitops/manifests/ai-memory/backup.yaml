@@ -1,0 +1,105 @@
+# Backup diário da ai-memory no S3 local (SeaweedFS), bucket "ai-memory".
+#
+#   - O primeiro contêiner pede o backup ao servidor em execução (cópia consistente da wiki e do SQLite); o segundo o envia.
+#   - Retenção por sobrescrita: diario/<1..7>.tar.gz (dia da semana) e mensal/<01..12>.tar.gz (mês, no dia 1). Até 19 arquivos.
+#   - O SeaweedFS fica no MESMO disco da VPS: protege contra erro, atualização ruim ou volume apagado, não contra a perda
+#     da VPS. Para isso, baixe uma cópia para um computador (docs/aplicacoes/ai-memory.md).
+#
+# Pré-requisito (fora do Git): bucket e Secret "ai-memory-s3", criados por
+#   templates/seaweedfs/new-bucket.sh ai-memory ai-memory
+# Sem o Secret só este Job falha; a ai-memory continua no ar.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ai-memory-backup
+  labels:
+    app: ai-memory-backup
+spec:
+  schedule: "0 4 * * *"
+  timeZone: America/Bahia
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            app: ai-memory-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: docker.io/akitaonrails/ai-memory:3.8.4 # a mesma versão do servidor (ai-memory.yaml)
+              args: ["backup", "--to", "/backup/ai-memory.tar.gz"]
+              env:
+                - name: AI_MEMORY_SERVER_URL
+                  value: "http://ai-memory.ai-memory.svc.cluster.local:49374"
+                - name: AI_MEMORY_DATA_DIR
+                  value: /backup/cli
+                - name: AI_MEMORY_AUTH_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ai-memory-auth
+                      key: AI_MEMORY_AUTH_TOKEN
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: curlimages/curl:8.23.0
+              envFrom:
+                - secretRef:
+                    name: ai-memory-s3
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  f=/backup/ai-memory.tar.gz
+                  gzip -t "$f"
+                  put() {
+                    printf 'user = "%s:%s"\n' "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" |
+                      curl -fsS --retry 3 --max-time 600 -K - --aws-sigv4 "aws:amz:$S3_REGION:s3" \
+                        -T "$f" "$S3_ENDPOINT/$S3_BUCKET/$1"
+                    echo "enviado: $1 ($(wc -c < "$f") bytes)"
+                  }
+                  put "diario/$(date +%u).tar.gz"
+                  if [ "$(date +%d)" = 01 ]; then put "mensal/$(date +%m).tar.gz"; fi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              emptyDir: {}
